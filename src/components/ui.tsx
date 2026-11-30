@@ -34,7 +34,7 @@ export function Screen({ children, title, subtitle }: { children: ReactNode; tit
   const { error } = useData();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48, width: '100%', maxWidth: 760, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         {title ? <Text style={[s.h1, { color: t.ink }]}>{title}</Text> : null}
         {subtitle ? <Text style={{ color: t.muted, marginBottom: 16 }}>{subtitle}</Text> : null}
         {error ? (

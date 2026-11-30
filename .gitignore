@@ -42,3 +42,5 @@ yarn-error.*
 
 # segredos locais
 .env
+/dist
+.firebase/

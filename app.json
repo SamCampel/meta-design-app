@@ -21,7 +21,11 @@
       "package": "com.samcampel.metadesign"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single",
+      "name": "Meta Design",
+      "themeColor": "#FF4D2E"
     },
     "plugins": [
       "expo-router",
