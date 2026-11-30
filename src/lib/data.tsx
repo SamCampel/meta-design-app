@@ -76,8 +76,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  const userId = session?.user.id ?? null;
+
   const reload = useCallback(async () => {
-    if (!session) {
+    if (!userId) {
       setState(EMPTY);
       setLoading(false);
       return;
@@ -110,7 +112,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [session]);
+  }, [userId]);
 
   useEffect(() => {
     reload();
