@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Button, Input, Muted, Segmented, useTheme } from './ui';
+import { Button, F, Field, Input, Segmented, textOn, useTheme } from './ui';
 import { APP_COLORS } from '../lib/constants';
 import { MONTHS } from '../lib/dates';
 
@@ -42,29 +42,39 @@ export function ProfileForm({
   }
 
   return (
-    <View style={{ gap: 10 }}>
-      <Muted>Seu nome</Muted>
-      <Input value={name} onChangeText={setName} placeholder="Como quer ser chamado(a)?" maxLength={60} />
-      <Muted style={{ marginTop: 8 }}>Cor do app</Muted>
-      <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-        {APP_COLORS.map((c) => (
-          <Pressable
-            key={c}
-            accessibilityLabel={`Cor ${c}`}
-            onPress={() => setColor(c)}
-            style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c, borderWidth: 3, borderColor: c === color ? t.ink : 'transparent' }}
-          />
-        ))}
-      </View>
-      <Muted style={{ marginTop: 8 }}>Meta financeira (R$)</Muted>
-      <Input value={goal} onChangeText={setGoal} keyboardType="numeric" />
-      <Muted style={{ marginTop: 8 }}>Até qual mês?</Muted>
-      <Segmented value={month} onChange={setMonth} options={months} />
-      {err ? <Text style={{ color: '#C92A2A' }}>{err}</Text> : null}
-      <View style={{ marginTop: 12 }}>
-        <Button label={submitLabel} onPress={submit} loading={busy} />
-      </View>
+    <View style={{ gap: 18 }}>
+      <Field label="seu nome">
+        <Input value={name} onChangeText={setName} placeholder="Como quer ser chamado(a)?" maxLength={60} />
+      </Field>
+      <Field label="cor de destaque">
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          {APP_COLORS.map((c) => {
+            const on = c.toLowerCase() === color.toLowerCase();
+            return (
+              <Pressable
+                key={c}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`Cor ${c}`}
+                onPress={() => setColor(c)}
+                style={{ width: 40, height: 40, borderRadius: 40, padding: 3, borderWidth: 2, borderColor: on ? t.ink : 'transparent' }}
+              >
+                <View style={{ flex: 1, borderRadius: 40, backgroundColor: c, alignItems: 'center', justifyContent: 'center' }}>
+                  {on ? <Text style={[F.heavy, { color: textOn(c), fontSize: 12 }]}>✓</Text> : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Field>
+      <Field label="meta financeira (R$)">
+        <Input value={goal} onChangeText={setGoal} keyboardType="numeric" />
+      </Field>
+      <Field label="até qual mês?">
+        <Segmented value={month} onChange={setMonth} options={months} />
+      </Field>
+      {err ? <Text style={[F.medium, { color: t.danger }]}>{err}</Text> : null}
+      <Button label={submitLabel} accent onPress={submit} loading={busy} />
     </View>
   );
 }
-

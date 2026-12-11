@@ -1,11 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bar, Button, Card, CheckRow, H2, Input, Muted, Screen, Segmented, Tag, useTheme } from '../../components/ui';
-import { Area, AREA_KEYS, AREAS } from '../../lib/constants';
-import { dayStats, ReviewStatus, useData } from '../../lib/data';
+import { AddForm, AreaPicker, Bar, Button, Card, CheckRow, Divider, F, Input, Muted, Screen, SectionHead, Segmented, Tag, useTheme } from '../../components/ui';
+import { Area, AREA_KEYS } from '../../lib/constants';
+import { dayStats, ReviewStatus, useData, Review } from '../../lib/data';
 import { addDays, DAY_NAMES, dayKey, monday, shortDate, todayKey } from '../../lib/dates';
 
 type Draft = Record<Area, { status: ReviewStatus; note: string }>;
+
+function buildDraft(weekStart: string, reviews: Review[]): Draft {
+  const next = {} as Draft;
+  for (const a of AREA_KEYS) {
+    const r = reviews.find((x) => x.week_start === weekStart && x.area === a);
+    next[a] = { status: r?.status ?? null, note: r?.note ?? '' };
+  }
+  return next;
+}
 
 export default function Week() {
   const t = useTheme();
@@ -15,6 +24,7 @@ export default function Week() {
   const [title, setTitle] = useState('');
   const [area, setArea] = useState<Area>('ig');
   const [saved, setSaved] = useState(false);
+  const tk = todayKey();
 
   const days = useMemo(() => {
     const m = addDays(monday(new Date()), offset * 7);
@@ -22,16 +32,18 @@ export default function Week() {
   }, [offset]);
   const weekStart = dayKey(days[0]);
 
-  const [draft, setDraft] = useState<Draft>({} as Draft);
-  useEffect(() => {
-    const next = {} as Draft;
-    for (const a of AREA_KEYS) {
-      const r = d.reviews.find((x) => x.week_start === weekStart && x.area === a);
-      next[a] = { status: r?.status ?? null, note: r?.note ?? '' };
+  // Rascunho da revisão: refeito quando muda a semana ou chegam revisões do servidor
+  // (ajuste durante o render, sem efeito — https://react.dev/learn/you-might-not-need-an-effect).
+  const [draft, setDraft] = useState<Draft>(() => buildDraft(weekStart, d.reviews));
+  const [src, setSrc] = useState({ week: weekStart, reviews: d.reviews });
+  if (src.week !== weekStart || src.reviews !== d.reviews) {
+    if (src.week !== weekStart) {
+      setSaved(false);
+      setOpen(days.some((x) => dayKey(x) === tk) ? tk : weekStart);
     }
-    setDraft(next);
-  }, [weekStart, d.reviews]);
-  useEffect(() => setSaved(false), [weekStart]);
+    setSrc({ week: weekStart, reviews: d.reviews });
+    setDraft(buildDraft(weekStart, d.reviews));
+  }
 
   let total = 0;
   let done = 0;
@@ -40,66 +52,95 @@ export default function Week() {
     total += s.total;
     done += s.done;
   }
+  const openDay = days.find((x) => dayKey(x) === open);
+  const openTasks = openDay ? d.tasks.filter((x) => x.day === open) : [];
 
   return (
     <Screen title="Semana" subtitle={`${shortDate(weekStart)} – ${shortDate(dayKey(days[6]))}`}>
       <Card>
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Button label="← Anterior" ghost onPress={() => setOffset((o) => o - 1)} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label="Próxima →" ghost onPress={() => setOffset((o) => o + 1)} />
-          </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+          <Arrow label="‹" onPress={() => setOffset((o) => o - 1)} a11y="Semana anterior" />
+          <Pressable onPress={() => setOffset(0)} disabled={offset === 0}>
+            <Text style={[F.medium, { color: t.ink, fontSize: 15 }]}>{offset === 0 ? 'esta semana' : 'voltar para hoje'}</Text>
+          </Pressable>
+          <Arrow label="›" onPress={() => setOffset((o) => o + 1)} a11y="Próxima semana" />
         </View>
-        <Bar ratio={total ? done / total : 0} />
-        <Muted style={{ marginTop: 8 }}>
-          {done} de {total} itens feitos ({total ? Math.round((done / total) * 100) : 0}%), incluindo hábitos.
-        </Muted>
+
+        {/* faixa de dias, como o calendário da referência */}
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {days.map((day) => {
+            const k = dayKey(day);
+            const s = dayStats(d, k);
+            const sel = k === open;
+            const isToday = k === tk;
+            return (
+              <Pressable
+                key={k}
+                onPress={() => setOpen(sel ? '' : k)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: sel }}
+                style={{
+                  flex: 1,
+                  alignItems: 'center',
+                  paddingVertical: 10,
+                  borderRadius: 16,
+                  gap: 4,
+                  backgroundColor: sel ? t.accent : t.soft,
+                  borderWidth: 1.5,
+                  borderColor: isToday && !sel ? t.ink : 'transparent',
+                }}
+              >
+                <Text style={[F.medium, { fontSize: 10, color: sel ? t.onAccent : t.muted }]}>{DAY_NAMES[day.getDay()].slice(0, 3).toLowerCase()}</Text>
+                <Text style={[F.semibold, { fontSize: 16, color: sel ? t.onAccent : t.ink }]}>{day.getDate()}</Text>
+                <View style={{ width: 5, height: 5, borderRadius: 5, backgroundColor: s.total === 0 ? 'transparent' : sel ? t.onAccent : s.ratio >= 1 ? t.accent : t.muted }} />
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={{ marginTop: 18 }}>
+          <Bar ratio={total ? done / total : 0} />
+          <Muted style={{ marginTop: 8 }}>
+            {done} de {total} itens feitos ({total ? Math.round((done / total) * 100) : 0}%), incluindo hábitos.
+          </Muted>
+        </View>
       </Card>
 
-      {days.map((day) => {
-        const k = dayKey(day);
-        const s = dayStats(d, k);
-        const tasks = d.tasks.filter((x) => x.day === k);
-        const isOpen = open === k;
-        return (
-          <Card key={k} style={k === todayKey() ? { borderColor: t.accent, borderWidth: 2 } : undefined}>
-            <Pressable onPress={() => setOpen(isOpen ? '' : k)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 32 }}>
-              <Text style={{ color: t.ink, fontWeight: '700', fontSize: 16 }}>
-                {DAY_NAMES[day.getDay()]} {day.getDate()}
-              </Text>
-              <Muted>
-                {s.done}/{s.total} {isOpen ? '▴' : '▾'}
-              </Muted>
-            </Pressable>
-            {isOpen ? (
-              <View style={{ marginTop: 6 }}>
-                {tasks.map((x) => (
-                  <CheckRow key={x.id} label={x.title} area={x.area} done={x.done} onToggle={() => d.toggleTask(x.id)} onRemove={() => d.removeTask(x.id)} />
-                ))}
-                <View style={{ gap: 8, marginTop: 10 }}>
-                  <Input value={title} onChangeText={setTitle} placeholder="Nova tarefa para este dia" maxLength={200} />
-                  <Segmented value={area} onChange={(v) => setArea(v as Area)} options={AREA_KEYS.map((a) => ({ value: a, label: AREAS[a].name }))} />
-                  <Button
-                    label="Adicionar"
-                    onPress={() => {
-                      if (!title.trim()) return;
-                      d.addTask(title.trim(), area, k);
-                      setTitle('');
-                    }}
-                  />
-                </View>
-              </View>
-            ) : null}
-          </Card>
-        );
-      })}
+      {openDay ? (
+        <Card>
+          <SectionHead
+            title={`${DAY_NAMES[openDay.getDay()]} ${openDay.getDate()}`}
+            right={`${dayStats(d, open).done}/${dayStats(d, open).total}`}
+          />
+          {openTasks.length === 0 ? <Muted>Nenhuma tarefa neste dia.</Muted> : null}
+          {openTasks.map((x) => (
+            <CheckRow key={x.id} label={x.title} area={x.area} done={x.done} onToggle={() => d.toggleTask(x.id)} onRemove={() => d.removeTask(x.id)} />
+          ))}
+          <AddForm label="tarefa para este dia">
+            {(close) => (
+              <>
+                <Input value={title} onChangeText={setTitle} placeholder="Nova tarefa" maxLength={200} autoFocus />
+                <AreaPicker value={area} onChange={setArea} />
+                <Button
+                  label="Adicionar"
+                  accent
+                  onPress={() => {
+                    if (!title.trim()) return;
+                    d.addTask(title.trim(), area, open);
+                    setTitle('');
+                    close();
+                  }}
+                />
+              </>
+            )}
+          </AddForm>
+        </Card>
+      ) : null}
 
       <Card>
-        <H2>Revisão de domingo</H2>
-        <Muted>Como foi sua semana em cada área? O que ficou pra trás aparece automaticamente.</Muted>
-        {AREA_KEYS.map((a) => {
+        <SectionHead title="Revisão de domingo" />
+        <Muted style={{ marginTop: -4 }}>Como foi sua semana em cada área? O que ficou pra trás aparece automaticamente.</Muted>
+        {AREA_KEYS.map((a, idx) => {
           let at = 0;
           let ad = 0;
           const missed: string[] = [];
@@ -112,37 +153,41 @@ export default function Week() {
           }
           const cur = draft[a] ?? { status: null, note: '' };
           return (
-            <View key={a} style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: t.line, gap: 8 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Tag area={a} />
-                <Muted>
-                  {ad}/{at} feitos
-                </Muted>
+            <View key={a}>
+              {idx === 0 ? <View style={{ height: 14 }} /> : <Divider />}
+              <View style={{ gap: 10 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Tag area={a} />
+                  <Muted>
+                    {ad}/{at} feitos
+                  </Muted>
+                </View>
+                {missed.length ? <Muted>Ficou pra trás: {missed.slice(0, 4).join(', ') + (missed.length > 4 ? '…' : '')}</Muted> : null}
+                <Segmented
+                  value={cur.status}
+                  onChange={(v) => setDraft((p) => ({ ...p, [a]: { ...cur, status: v as ReviewStatus } }))}
+                  options={[
+                    { value: 'sim', label: 'Consegui' },
+                    { value: 'parcial', label: 'Em parte' },
+                    { value: 'nao', label: 'Não consegui' },
+                  ]}
+                />
+                <Input
+                  value={cur.note}
+                  onChangeText={(note) => setDraft((p) => ({ ...p, [a]: { ...cur, note } }))}
+                  placeholder="O que funcionou, o que mudar?"
+                  multiline
+                  maxLength={2000}
+                  style={{ minHeight: 76, textAlignVertical: 'top', paddingTop: 12 }}
+                />
               </View>
-              {missed.length ? <Muted>Ficou pra trás: {missed.slice(0, 4).join(', ') + (missed.length > 4 ? '…' : '')}</Muted> : null}
-              <Segmented
-                value={cur.status}
-                onChange={(v) => setDraft((p) => ({ ...p, [a]: { ...cur, status: v as ReviewStatus } }))}
-                options={[
-                  { value: 'sim', label: 'Consegui' },
-                  { value: 'parcial', label: 'Em parte' },
-                  { value: 'nao', label: 'Não consegui' },
-                ]}
-              />
-              <Input
-                value={cur.note}
-                onChangeText={(note) => setDraft((p) => ({ ...p, [a]: { ...cur, note } }))}
-                placeholder="O que funcionou, o que mudar?"
-                multiline
-                maxLength={2000}
-                style={{ minHeight: 70, textAlignVertical: 'top', paddingTop: 10 }}
-              />
             </View>
           );
         })}
-        <View style={{ marginTop: 12 }}>
+        <View style={{ marginTop: 18 }}>
           <Button
             label={saved ? 'Revisão salva ✓' : 'Salvar revisão'}
+            accent={saved}
             onPress={async () => {
               await d.saveReviews(weekStart, AREA_KEYS.map((a) => ({ area: a, status: draft[a]?.status ?? null, note: draft[a]?.note ?? '' })));
               setSaved(true);
@@ -151,5 +196,19 @@ export default function Week() {
         </View>
       </Card>
     </Screen>
+  );
+}
+
+function Arrow({ label, onPress, a11y }: { label: string; onPress: () => void; a11y: string }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      onPress={onPress}
+      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: t.soft, opacity: pressed ? 0.7 : 1 })}
+    >
+      <Text style={[F.medium, { color: t.ink, fontSize: 22, lineHeight: 24 }]}>{label}</Text>
+    </Pressable>
   );
 }

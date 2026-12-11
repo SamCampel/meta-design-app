@@ -1,10 +1,10 @@
 import { Tabs } from 'expo-router';
-import { ColorValue, Text } from 'react-native';
-import { useTheme } from '../../components/ui';
+import { ColorValue } from 'react-native';
+import { F, IconName, TabIcon, useTheme } from '../../components/ui';
 
-const icon = (glyph: string) =>
-  function TabIcon({ color }: { color: ColorValue }) {
-    return <Text style={{ color, fontSize: 18, fontWeight: '700' }}>{glyph}</Text>;
+const icon = (name: IconName) =>
+  function Icon({ color, focused }: { color: ColorValue; focused: boolean }) {
+    return <TabIcon name={name} color={color} focused={focused} />;
   };
 
 export default function TabsLayout() {
@@ -13,17 +13,23 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: t.accent,
+        tabBarActiveTintColor: t.ink,
         tabBarInactiveTintColor: t.muted,
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line },
+        tabBarLabelStyle: { ...F.medium, fontSize: 11, textTransform: 'lowercase' },
+        tabBarStyle: {
+          backgroundColor: t.card,
+          borderTopWidth: 0,
+          paddingTop: 6,
+          boxShadow: t.dark ? '0px -1px 0px rgba(255,255,255,0.05)' : '0px -8px 24px rgba(20,20,10,0.05)',
+        },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Hoje', tabBarIcon: icon('●') }} />
-      <Tabs.Screen name="semana" options={{ title: 'Semana', tabBarIcon: icon('▦') }} />
-      <Tabs.Screen name="financas" options={{ title: 'Finanças', tabBarIcon: icon('$') }} />
-      <Tabs.Screen name="ideias" options={{ title: 'Ideias', tabBarIcon: icon('✦') }} />
-      <Tabs.Screen name="constancia" options={{ title: 'Constância', tabBarIcon: icon('▲') }} />
-      <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: icon('☺') }} />
+      <Tabs.Screen name="index" options={{ title: 'Hoje', tabBarIcon: icon('hoje') }} />
+      <Tabs.Screen name="semana" options={{ title: 'Semana', tabBarIcon: icon('semana') }} />
+      <Tabs.Screen name="financas" options={{ title: 'Finanças', tabBarIcon: icon('financas') }} />
+      <Tabs.Screen name="ideias" options={{ title: 'Ideias', tabBarIcon: icon('ideias') }} />
+      <Tabs.Screen name="constancia" options={{ title: 'Constância', tabBarIcon: icon('constancia') }} />
+      <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: icon('perfil') }} />
     </Tabs>
   );
 }

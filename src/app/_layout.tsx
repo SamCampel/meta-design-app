@@ -1,6 +1,15 @@
+import {
+  Manrope_300Light,
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/manrope';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DataProvider, useData } from '../lib/data';
 
@@ -39,10 +48,10 @@ function RootStack() {
             left: 0,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: 'rgba(0,0,0,0.35)',
+            backgroundColor: 'rgba(12,12,12,0.4)',
           }}
         >
-          <ActivityIndicator size="large" color="#fff" />
+          <ActivityIndicator size="large" color="#CDF24B" />
         </View>
       ) : null}
     </View>
@@ -50,6 +59,18 @@ function RootStack() {
 }
 
 export default function RootLayout() {
+  const dark = useColorScheme() === 'dark';
+  const [fontsLoaded, fontError] = useFonts({
+    Manrope_300Light,
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
+  });
+  // Segura a primeira pintura até a fonte chegar (se falhar, segue com a do sistema).
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: dark ? '#0C0C0C' : '#EDEDE8' }} />;
+
   return (
     <SafeAreaProvider>
       <DataProvider>

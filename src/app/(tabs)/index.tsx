@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { AreaPicker, Bar, Button, Card, CheckRow, H2, Input, Muted, Screen, useTheme } from '../../components/ui';
+import { AddForm, AreaPicker, Bar, Button, Card, CheckRow, Empty, F, Glow, Input, Muted, Screen, SectionHead, useTheme } from '../../components/ui';
 import { Area } from '../../lib/constants';
 import { dayStats, useData } from '../../lib/data';
 import { brl, DAY_NAMES, daysUntil, MONTHS, todayKey } from '../../lib/dates';
@@ -20,40 +20,47 @@ export default function Today() {
   const goalRatio = Math.min(1, total / d.profile.goal);
   const st = dayStats(d, today);
   const tasks = d.tasks.filter((x) => x.day === today);
+  // destaque sobre o card preto: uma cor quase preta sumiria
+  const hi = t.onAccent === '#FFFFFF' && t.accent.toLowerCase() === '#212529' ? '#FFFFFF' : t.accent;
 
   return (
     <Screen>
-      <View style={{ backgroundColor: t.accent, borderRadius: 20, padding: 20, marginBottom: 14 }}>
-        <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800' }}>Oi, {d.profile.name}!</Text>
-        <Text style={{ color: '#fff', opacity: 0.9 }}>
-          {DAY_NAMES[now.getDay()]}, {now.getDate()} de {MONTHS[now.getMonth()]}
-        </Text>
-        <View style={{ flexDirection: 'row', gap: 22, marginTop: 16, flexWrap: 'wrap' }}>
+      <Muted style={{ fontSize: 14 }}>
+        {DAY_NAMES[now.getDay()].toLowerCase()}, {now.getDate()} de {MONTHS[now.getMonth()].toLowerCase()}
+      </Muted>
+      <Text style={[F.regular, { color: t.ink, fontSize: 38, lineHeight: 42, letterSpacing: -1.2, marginTop: 2, marginBottom: 18 }]}>
+        oi, {d.profile.name}
+      </Text>
+
+      {/* resumo da meta */}
+      <Card dark style={{ overflow: 'hidden', padding: 22 }}>
+        <Glow color={hi} style={{ right: -60, bottom: -90, opacity: 0.25 }} />
+        <Muted style={{ color: '#9A9A93' }}>juntado até agora</Muted>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginTop: 2 }}>
+          <Text style={[F.light, { color: '#fff', fontSize: 44, letterSpacing: -1.5, lineHeight: 50 }]}>{brl(total)}</Text>
+          <Text style={[F.regular, { color: '#9A9A93', fontSize: 14 }]}>de {brl(d.profile.goal)}</Text>
+        </View>
+        <View style={{ marginTop: 14 }}>
+          <Bar ratio={goalRatio} color={hi} track="rgba(255,255,255,0.12)" height={8} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+          <Stat big={`${Math.round(goalRatio * 100)}%`} small="da meta" hi={hi} />
           <Stat big={String(daysUntil(d.profile.goal_month))} small="dias até o prazo" />
-          <Stat big={`${Math.round(goalRatio * 100)}%`} small={`${brl(total)} de ${brl(d.profile.goal)}`} />
           <Stat big={`${Math.round(st.ratio * 100)}%`} small="do dia feito" />
         </View>
-        <View style={{ height: 8, backgroundColor: 'rgba(255,255,255,.3)', borderRadius: 99, marginTop: 16, overflow: 'hidden' }}>
-          <View style={{ width: `${goalRatio * 100}%`, height: '100%', backgroundColor: '#fff' }} />
-        </View>
-      </View>
+      </Card>
 
       <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-          <H2>Progresso do dia</H2>
-          <Muted>
-            {st.done} de {st.total}
-          </Muted>
-        </View>
+        <SectionHead title="Progresso do dia" right={`${st.done} de ${st.total}`} />
         <Bar ratio={st.ratio} />
-        <Muted style={{ marginTop: 8 }}>
+        <Muted style={{ marginTop: 10 }}>
           {st.ratio >= 1 ? 'Dia completo! Você está mais perto da meta.' : st.ratio >= 0.5 ? 'Mais da metade feita, segue firme.' : 'Cada check te aproxima do objetivo.'}
         </Muted>
       </Card>
 
       <Card>
-        <H2>Hábitos diários</H2>
-        {d.habits.length === 0 ? <Muted>Adicione hábitos que você quer repetir todo dia.</Muted> : null}
+        <SectionHead title="Hábitos diários" right={d.habits.length ? `${d.habits.length}` : undefined} />
+        {d.habits.length === 0 ? <Empty>Adicione hábitos que você quer repetir todo dia.</Empty> : null}
         {d.habits.map((h) => (
           <CheckRow
             key={h.id}
@@ -64,49 +71,60 @@ export default function Today() {
             onRemove={() => d.removeHabit(h.id)}
           />
         ))}
-        <View style={{ gap: 8, marginTop: 12 }}>
-          <Input value={habitTitle} onChangeText={setHabitTitle} placeholder="Novo hábito" maxLength={140} />
-          <AreaPicker value={habitArea} onChange={setHabitArea} />
-          <Button
-            label="Adicionar hábito"
-            ghost
-            onPress={() => {
-              if (!habitTitle.trim()) return;
-              d.addHabit(habitTitle.trim(), habitArea);
-              setHabitTitle('');
-            }}
-          />
-        </View>
+        <AddForm label="novo hábito">
+          {(close) => (
+            <>
+              <Input value={habitTitle} onChangeText={setHabitTitle} placeholder="Ex: 30 min de estudo" maxLength={140} autoFocus />
+              <AreaPicker value={habitArea} onChange={setHabitArea} />
+              <Button
+                label="Adicionar hábito"
+                accent
+                onPress={() => {
+                  if (!habitTitle.trim()) return;
+                  d.addHabit(habitTitle.trim(), habitArea);
+                  setHabitTitle('');
+                  close();
+                }}
+              />
+            </>
+          )}
+        </AddForm>
       </Card>
 
       <Card>
-        <H2>Tarefas de hoje</H2>
-        {tasks.length === 0 ? <Muted>Nada pra hoje ainda. Adicione uma tarefa ou puxe uma ideia.</Muted> : null}
+        <SectionHead title="Tarefas de hoje" right={tasks.length ? `${tasks.filter((x) => x.done).length}/${tasks.length}` : undefined} />
+        {tasks.length === 0 ? <Empty>Nada pra hoje ainda. Adicione uma tarefa ou puxe uma ideia.</Empty> : null}
         {tasks.map((x) => (
           <CheckRow key={x.id} label={x.title} area={x.area} done={x.done} onToggle={() => d.toggleTask(x.id)} onRemove={() => d.removeTask(x.id)} />
         ))}
-        <View style={{ gap: 8, marginTop: 12 }}>
-          <Input value={taskTitle} onChangeText={setTaskTitle} placeholder="Nova tarefa" maxLength={200} />
-          <AreaPicker value={taskArea} onChange={setTaskArea} />
-          <Button
-            label="Adicionar tarefa"
-            onPress={() => {
-              if (!taskTitle.trim()) return;
-              d.addTask(taskTitle.trim(), taskArea, today);
-              setTaskTitle('');
-            }}
-          />
-        </View>
+        <AddForm label="nova tarefa">
+          {(close) => (
+            <>
+              <Input value={taskTitle} onChangeText={setTaskTitle} placeholder="Ex: gravar reels do poster" maxLength={200} autoFocus />
+              <AreaPicker value={taskArea} onChange={setTaskArea} />
+              <Button
+                label="Adicionar tarefa"
+                accent
+                onPress={() => {
+                  if (!taskTitle.trim()) return;
+                  d.addTask(taskTitle.trim(), taskArea, today);
+                  setTaskTitle('');
+                  close();
+                }}
+              />
+            </>
+          )}
+        </AddForm>
       </Card>
     </Screen>
   );
 }
 
-function Stat({ big, small }: { big: string; small: string }) {
+function Stat({ big, small, hi }: { big: string; small: string; hi?: string }) {
   return (
-    <View>
-      <Text style={{ color: '#fff', fontSize: 26, fontWeight: '800' }}>{big}</Text>
-      <Text style={{ color: '#fff', opacity: 0.85, fontSize: 13 }}>{small}</Text>
+    <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 18, padding: 12 }}>
+      <Text style={[F.medium, { color: hi ?? '#fff', fontSize: 22, letterSpacing: -0.5 }]}>{big}</Text>
+      <Text style={[F.regular, { color: '#9A9A93', fontSize: 11, marginTop: 2 }]}>{small}</Text>
     </View>
   );
 }

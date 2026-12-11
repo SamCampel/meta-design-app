@@ -9,7 +9,10 @@ export const AREAS: Record<Area, { name: string; short: string; color: string }>
 
 export const AREA_KEYS = Object.keys(AREAS) as Area[];
 
-export const APP_COLORS = ['#FF4D2E', '#D6336C', '#7048E8', '#1C7ED6', '#0CA678', '#E8590C', '#212529'];
+/** Verde-limão da marca: destaque padrão do app. */
+export const BRAND = '#CDF24B';
+
+export const APP_COLORS = [BRAND, '#FF4D2E', '#D6336C', '#7048E8', '#1C7ED6', '#0CA678', '#E8590C', '#212529'];
 
 export const DEFAULT_HABITS: { title: string; area: Area }[] = [
   { title: 'Postar ou programar conteúdo', area: 'ig' },

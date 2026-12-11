@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { Button, Card, H2, Muted, Screen, Segmented, Tag, useTheme } from '../../components/ui';
+import { Text, View } from 'react-native';
+import { Button, Card, Empty, F, Glow, Muted, RemoveBtn, Screen, SectionHead, Segmented, Tag, useTheme } from '../../components/ui';
 import { IDEAS } from '../../lib/constants';
 import { useData } from '../../lib/data';
 import { addDays, DAY_NAMES, dayKey } from '../../lib/dates';
@@ -23,12 +23,12 @@ export default function Ideas() {
   const [msg, setMsg] = useState('');
   const next7 = Array.from({ length: 7 }, (_, i) => {
     const x = addDays(new Date(), i);
-    return { value: dayKey(x), label: i === 0 ? 'Hoje' : `${DAY_NAMES[x.getDay()]} ${x.getDate()}` };
+    return { value: dayKey(x), label: i === 0 ? 'Hoje' : `${DAY_NAMES[x.getDay()].slice(0, 3)} ${x.getDate()}` };
   });
 
   return (
     <Screen title="Ideias" subtitle="Ideias de conteúdo para o Instagram e o TikTok.">
-      <Card>
+      <View style={{ marginBottom: 14 }}>
         <Segmented
           value={cat}
           onChange={(c) => {
@@ -38,23 +38,35 @@ export default function Ideas() {
           }}
           options={CATS.map((c) => ({ value: c, label: c }))}
         />
-        <Text style={{ color: t.ink, fontSize: 21, fontWeight: '700', marginVertical: 16, lineHeight: 28 }}>{idea}</Text>
+      </View>
+
+      <Card style={{ overflow: 'hidden' }}>
+        <Glow color={t.accent} style={{ left: -80, top: -90, opacity: t.dark ? 0.15 : 0.3 }} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Tag area={IDEAS[cat].area} />
+          <Muted style={{ fontSize: 12 }}>ideia</Muted>
+        </View>
+        <Text style={[F.regular, { color: t.ink, fontSize: 24, lineHeight: 31, letterSpacing: -0.6, marginTop: 16, marginBottom: 12 }]}>{idea}</Text>
         <Muted>Formato sugerido: {IDEAS[cat].format}</Muted>
-        <View style={{ gap: 8, marginTop: 14 }}>
+        <View style={{ marginTop: 16, alignSelf: 'flex-start' }}>
           <Button
-            label="Outra ideia"
+            label="Outra ideia ↻"
+            small
             onPress={() => {
               setIdea(pick(cat, idea));
               setMsg('');
             }}
           />
-          <Muted>Colocar no planner em:</Muted>
+        </View>
+
+        <View style={{ marginTop: 20, padding: 14, borderRadius: 20, backgroundColor: t.soft, gap: 10 }}>
+          <Muted style={{ fontSize: 12 }}>colocar no planner em</Muted>
           <Segmented value={day} onChange={setDay} options={next7} />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
             <View style={{ flex: 1 }}>
               <Button
                 label="No planner"
-                ghost
+                accent
                 onPress={async () => {
                   await d.addTask(idea, IDEAS[cat].area, day);
                   setMsg('Adicionada ao planner!');
@@ -64,7 +76,6 @@ export default function Ideas() {
             <View style={{ flex: 1 }}>
               <Button
                 label="Guardar"
-                ghost
                 onPress={async () => {
                   await d.saveIdea(idea, IDEAS[cat].area);
                   setMsg('Ideia guardada.');
@@ -72,20 +83,18 @@ export default function Ideas() {
               />
             </View>
           </View>
-          {msg ? <Muted>{msg}</Muted> : null}
+          {msg ? <Muted style={{ textAlign: 'center' }}>{msg}</Muted> : null}
         </View>
       </Card>
 
       <Card>
-        <H2>Ideias guardadas</H2>
-        {d.ideas.length === 0 ? <Muted>Guarde ideias boas aqui pra usar depois.</Muted> : null}
-        {d.ideas.map((i) => (
-          <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: t.line }}>
-            <Text style={{ flex: 1, color: t.ink }}>{i.title}</Text>
+        <SectionHead title="Ideias guardadas" right={d.ideas.length ? `${d.ideas.length}` : undefined} />
+        {d.ideas.length === 0 ? <Empty>Guarde ideias boas aqui pra usar depois.</Empty> : null}
+        {d.ideas.map((i, idx) => (
+          <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, borderTopWidth: idx ? 1 : 0, borderTopColor: t.line }}>
+            <Text style={[F.medium, { flex: 1, color: t.ink, fontSize: 15 }]}>{i.title}</Text>
             <Tag area={i.area} short />
-            <Pressable accessibilityLabel="Remover" onPress={() => d.removeIdea(i.id)} hitSlop={10} style={{ padding: 6 }}>
-              <Text style={{ color: t.muted, fontSize: 20 }}>×</Text>
-            </Pressable>
+            <RemoveBtn onPress={() => d.removeIdea(i.id)} />
           </View>
         ))}
       </Card>
