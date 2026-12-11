@@ -44,7 +44,15 @@ cp .env.example .env    # URL e chave pública do Supabase
 npx expo start
 ```
 
-O login Google usa o esquema `metadesign://`, que não funciona no Expo Go. Use um build de desenvolvimento:
+O login Google usa o esquema `metadesign://`, que não funciona no Expo Go.
+
+**APK para instalar e usar no celular** (funciona sozinho, sem computador):
+
+```bash
+npx eas-cli@latest build --profile preview --platform android
+```
+
+**Build de desenvolvimento** (só para programar: o APK abre a tela do Expo e precisa do `npx expo start` rodando no computador):
 
 ```bash
 npx eas-cli@latest build --profile development --platform android
