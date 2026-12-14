@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" width="1254" height="1254">
+  <!-- Logo Meta Design: "M" branco + ponto verde-limão sobre fundo escuro em degradê.
+       Recriada em vetor a partir de logo-original.png. Os ícones em assets/ saem desta geometria. -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="56%" r="62%">
+      <stop offset="0" stop-color="#2B2A2A"/>
+      <stop offset="1" stop-color="#020202"/>
+    </radialGradient>
+  </defs>
+  <rect width="1254" height="1254" fill="url(#bg)"/>
+  <g id="mark">
+    <polygon fill="#FFFFFF" points="379,454 485,454 629.5,598.5 774,454 875,454 875,681 793,681 793,550 629,714 463,548 463,784 379,784"/>
+    <rect fill="#D8FE07" x="793" y="716" width="82" height="71" rx="8"/>
+  </g>
+</svg>

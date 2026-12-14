@@ -9,9 +9,12 @@ import {
 } from '@expo-google-fonts/manrope';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Platform, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { UpdateBanner } from '../components/UpdateBanner';
+import { BRAND } from '../lib/constants';
 import { DataProvider, useData } from '../lib/data';
+import { PrefsProvider, usePrefs } from '../lib/prefs';
 
 /**
  * Navegação sempre montada; quem decide qual tela aparece são os guards:
@@ -21,11 +24,15 @@ import { DataProvider, useData } from '../lib/data';
  */
 function RootStack() {
   const { session, profile, loading } = useData();
+  const { dark, ready: prefsReady } = usePrefs();
   const signedIn = !!session;
+  // espera ler o tema salvo para não piscar claro → escuro
+  if (!prefsReady) return <View style={{ flex: 1, backgroundColor: dark ? '#0C0C0C' : '#EDEDE8' }} />;
   const ready = signedIn && !!profile;
 
   return (
     <View style={{ flex: 1 }}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" />
@@ -51,9 +58,11 @@ function RootStack() {
             backgroundColor: 'rgba(12,12,12,0.4)',
           }}
         >
-          <ActivityIndicator size="large" color="#CDF24B" />
+          <ActivityIndicator size="large" color={BRAND} />
         </View>
       ) : null}
+      {/* o expo-updates só existe no app instalado; na web a versão nova chega ao recarregar */}
+      {Platform.OS !== 'web' && !__DEV__ ? <UpdateBanner /> : null}
     </View>
   );
 }
@@ -73,10 +82,11 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <DataProvider>
-        <StatusBar style="auto" />
-        <RootStack />
-      </DataProvider>
+      <PrefsProvider>
+        <DataProvider>
+          <RootStack />
+        </DataProvider>
+      </PrefsProvider>
     </SafeAreaProvider>
   );
 }

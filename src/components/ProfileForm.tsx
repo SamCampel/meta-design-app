@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, F, Field, Input, Segmented, textOn, useTheme } from './ui';
-import { APP_COLORS } from '../lib/constants';
+import { APP_COLORS, Profession, PROFESSIONS } from '../lib/constants';
+import type { ProfileInput } from '../lib/data';
 import { MONTHS } from '../lib/dates';
 
 /** Próximos 24 meses como opções (valor = 1º dia do mês). */
@@ -18,15 +19,16 @@ export function ProfileForm({
   submitLabel,
   onSubmit,
 }: {
-  initial: { name: string; color: string; goal: number; goal_month: string };
+  initial: ProfileInput;
   submitLabel: string;
-  onSubmit: (v: { name: string; color: string; goal: number; goal_month: string }) => Promise<void>;
+  onSubmit: (v: ProfileInput) => Promise<void>;
 }) {
   const t = useTheme();
   const [name, setName] = useState(initial.name);
   const [color, setColor] = useState(initial.color);
   const [goal, setGoal] = useState(String(initial.goal));
   const [month, setMonth] = useState(initial.goal_month);
+  const [profession, setProfession] = useState<Profession>(initial.profession);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const months = monthOptions();
@@ -37,7 +39,7 @@ export function ProfileForm({
     if (!(g > 0)) return setErr('A meta precisa ser maior que zero.');
     setErr('');
     setBusy(true);
-    await onSubmit({ name: name.trim(), color, goal: g, goal_month: month });
+    await onSubmit({ name: name.trim(), color, goal: g, goal_month: month, profession });
     setBusy(false);
   }
 
@@ -45,6 +47,9 @@ export function ProfileForm({
     <View style={{ gap: 18 }}>
       <Field label="seu nome">
         <Input value={name} onChangeText={setName} placeholder="Como quer ser chamado(a)?" maxLength={60} />
+      </Field>
+      <Field label="você trabalha com">
+        <Segmented value={profession} onChange={(v) => setProfession(v as Profession)} options={PROFESSIONS} />
       </Field>
       <Field label="cor de destaque">
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>

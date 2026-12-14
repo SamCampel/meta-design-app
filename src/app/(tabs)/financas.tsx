@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Bar, Big, Button, Card, Divider, Empty, F, Field, Input, Muted, RemoveBtn, Screen, SectionHead, useTheme } from '../../components/ui';
+import { COPY } from '../../lib/constants';
 import { useData } from '../../lib/data';
 import { brl, daysUntil, shortDate, todayKey } from '../../lib/dates';
 
@@ -59,7 +60,7 @@ export default function Finance() {
         <SectionHead title="Registrar serviço" />
         <View style={{ gap: 12 }}>
           <Field label="serviço">
-            <Input value={service} onChangeText={setService} placeholder="Ex: capa de single" maxLength={140} />
+            <Input value={service} onChangeText={setService} placeholder={COPY[d.profile.profession].service} maxLength={140} />
           </Field>
           <Field label="cliente">
             <Input value={client} onChangeText={setClient} placeholder="Nome do cliente" maxLength={140} />

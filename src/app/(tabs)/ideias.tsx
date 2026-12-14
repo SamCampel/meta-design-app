@@ -1,24 +1,31 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Card, Empty, F, Glow, Muted, RemoveBtn, Screen, SectionHead, Segmented, Tag, useTheme } from '../../components/ui';
-import { IDEAS } from '../../lib/constants';
+import { COPY, IdeaBank, ideasFor, Profession } from '../../lib/constants';
 import { useData } from '../../lib/data';
 import { addDays, DAY_NAMES, dayKey } from '../../lib/dates';
 
-const CATS = Object.keys(IDEAS);
-
-function pick(cat: string, avoid?: string) {
-  const list = IDEAS[cat].list;
+function pick(bank: IdeaBank, cat: string, avoid?: string) {
+  const list = bank[cat].list;
   let i = list[Math.floor(Math.random() * list.length)];
   if (list.length > 1) while (i === avoid) i = list[Math.floor(Math.random() * list.length)];
   return i;
 }
 
 export default function Ideas() {
+  const { profile } = useData();
+  const profession = profile?.profession ?? 'design';
+  // a key recomeça a tela quando a profissão muda (o banco de ideias é outro)
+  return <IdeasScreen key={profession} profession={profession} />;
+}
+
+function IdeasScreen({ profession }: { profession: Profession }) {
   const t = useTheme();
   const d = useData();
+  const IDEAS = ideasFor(profession);
+  const CATS = Object.keys(IDEAS);
   const [cat, setCat] = useState(CATS[0]);
-  const [idea, setIdea] = useState(() => pick(CATS[0]));
+  const [idea, setIdea] = useState(() => pick(IDEAS, CATS[0]));
   const [day, setDay] = useState(dayKey(new Date()));
   const [msg, setMsg] = useState('');
   const next7 = Array.from({ length: 7 }, (_, i) => {
@@ -27,13 +34,13 @@ export default function Ideas() {
   });
 
   return (
-    <Screen title="Ideias" subtitle="Ideias de conteúdo para o Instagram e o TikTok.">
+    <Screen title="Ideias" subtitle={COPY[profession].ideasSubtitle}>
       <View style={{ marginBottom: 14 }}>
         <Segmented
           value={cat}
           onChange={(c) => {
             setCat(c);
-            setIdea(pick(c));
+            setIdea(pick(IDEAS, c));
             setMsg('');
           }}
           options={CATS.map((c) => ({ value: c, label: c }))}
@@ -53,7 +60,7 @@ export default function Ideas() {
             label="Outra ideia ↻"
             small
             onPress={() => {
-              setIdea(pick(cat, idea));
+              setIdea(pick(IDEAS, cat, idea));
               setMsg('');
             }}
           />

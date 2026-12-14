@@ -2,7 +2,13 @@
   "expo": {
     "name": "Meta Design",
     "slug": "meta-design",
-    "version": "1.0.0",
+    "version": "1.1.0",
+    "runtimeVersion": { "policy": "appVersion" },
+    "updates": {
+      "url": "https://u.expo.dev/730dc3af-f189-40ff-bb4d-e07de30c62b1",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,7 +18,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FF4D2E",
+        "backgroundColor": "#111111",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -25,13 +31,21 @@
       "bundler": "metro",
       "output": "single",
       "name": "Meta Design",
-      "themeColor": "#FF4D2E"
+      "themeColor": "#111111"
     },
     "plugins": [
       "expo-router",
       "expo-web-browser",
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Meta Design usa suas fotos só para você escolher a foto de perfil.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "scheme": "metadesign",
     "experiments": {

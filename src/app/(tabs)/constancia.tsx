@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
-import { Bar, Big, Card, Empty, F, Glow, Muted, Screen, SectionHead, Tag, useTheme } from '../../components/ui';
-import { AREA_KEYS, AREAS } from '../../lib/constants';
+import { Bar, Big, Card, Empty, F, Glow, Muted, Screen, SectionHead, Tag, useAreas, useTheme } from '../../components/ui';
+import { AREA_KEYS } from '../../lib/constants';
 import { dayStats, useData } from '../../lib/data';
 import { addDays, dayKey, monday, shortDate, startOfDay, todayKey } from '../../lib/dates';
 
@@ -10,6 +10,7 @@ const WEEKDAYS = ['s', 't', 'q', 'q', 's', 's', 'd'];
 export default function Consistency() {
   const t = useTheme();
   const d = useData();
+  const areas = useAreas();
   const today = startOfDay();
   const tk = todayKey();
 
@@ -93,7 +94,7 @@ export default function Consistency() {
                     {Math.round(r * 100)}% <Text style={{ color: t.muted }}>· {done}/{tot}</Text>
                   </Text>
                 </View>
-                <Bar ratio={r} color={AREAS[a].color} height={8} />
+                <Bar ratio={r} color={areas[a].color} height={8} />
               </View>
             );
           })}

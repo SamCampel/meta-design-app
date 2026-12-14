@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { AddForm, AreaPicker, Bar, Button, Card, CheckRow, Empty, F, Glow, Input, Muted, Screen, SectionHead, useTheme } from '../../components/ui';
-import { Area } from '../../lib/constants';
+import { AddForm, AreaPicker, Avatar, Bar, Button, Card, CheckRow, Empty, F, Glow, Input, Muted, Screen, SectionHead, ThemeToggle, useTheme } from '../../components/ui';
+import { Area, COPY } from '../../lib/constants';
 import { dayStats, useData } from '../../lib/data';
 import { brl, DAY_NAMES, daysUntil, MONTHS, todayKey } from '../../lib/dates';
 
@@ -16,6 +16,7 @@ export default function Today() {
   const [taskArea, setTaskArea] = useState<Area>('ig');
 
   if (!d.profile) return null;
+  const copy = COPY[d.profile.profession];
   const total = d.jobs.reduce((a, j) => a + j.value, 0);
   const goalRatio = Math.min(1, total / d.profile.goal);
   const st = dayStats(d, today);
@@ -25,12 +26,18 @@ export default function Today() {
 
   return (
     <Screen>
-      <Muted style={{ fontSize: 14 }}>
-        {DAY_NAMES[now.getDay()].toLowerCase()}, {now.getDate()} de {MONTHS[now.getMonth()].toLowerCase()}
-      </Muted>
-      <Text style={[F.regular, { color: t.ink, fontSize: 38, lineHeight: 42, letterSpacing: -1.2, marginTop: 2, marginBottom: 18 }]}>
-        oi, {d.profile.name}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+        <Avatar size={44} />
+        <View style={{ flex: 1 }}>
+          <Muted style={{ fontSize: 14 }}>
+            {DAY_NAMES[now.getDay()].toLowerCase()}, {now.getDate()} de {MONTHS[now.getMonth()].toLowerCase()}
+          </Muted>
+          <Text style={[F.regular, { color: t.ink, fontSize: 34, lineHeight: 38, letterSpacing: -1.2 }]} numberOfLines={1} adjustsFontSizeToFit>
+            oi, {d.profile.name}
+          </Text>
+        </View>
+        <ThemeToggle />
+      </View>
 
       {/* resumo da meta */}
       <Card dark style={{ overflow: 'hidden', padding: 22 }}>
@@ -100,7 +107,7 @@ export default function Today() {
         <AddForm label="nova tarefa">
           {(close) => (
             <>
-              <Input value={taskTitle} onChangeText={setTaskTitle} placeholder="Ex: gravar reels do poster" maxLength={200} autoFocus />
+              <Input value={taskTitle} onChangeText={setTaskTitle} placeholder={copy.task} maxLength={200} autoFocus />
               <AreaPicker value={taskArea} onChange={setTaskArea} />
               <Button
                 label="Adicionar tarefa"

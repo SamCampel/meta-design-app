@@ -2,6 +2,7 @@ import { ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
   ColorValue,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,13 +11,13 @@ import {
   TextInputProps,
   TextProps,
   TextStyle,
-  useColorScheme,
   View,
   ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Area, AREA_KEYS, AREAS, BRAND } from '../lib/constants';
+import { Area, AREA_KEYS, areasFor, BRAND } from '../lib/constants';
 import { useData } from '../lib/data';
+import { usePrefs } from '../lib/prefs';
 
 /* ───────────── tokens ───────────── */
 
@@ -42,7 +43,7 @@ export function textOn(hex: string) {
 }
 
 export function useTheme() {
-  const dark = useColorScheme() === 'dark';
+  const { dark } = usePrefs();
   const { profile } = useData();
   const accent = profile?.color ?? BRAND;
   return {
@@ -61,6 +62,12 @@ export function useTheme() {
   };
 }
 export type Theme = ReturnType<typeof useTheme>;
+
+/** Nomes e cores das áreas conforme a profissão do perfil. */
+export function useAreas() {
+  const { profile } = useData();
+  return areasFor(profile?.profession);
+}
 
 /* ───────────── tipografia ───────────── */
 
@@ -257,10 +264,11 @@ export function Bar({ ratio, color, track, height = 10 }: { ratio: number; color
 /** Etiqueta de área: bolinha colorida + nome, como as legendas da referência. */
 export function Tag({ area, short }: { area: Area; short?: boolean }) {
   const t = useTheme();
+  const areas = useAreas();
   return (
     <View style={[s.tag, { backgroundColor: t.soft }]}>
-      <View style={{ width: 7, height: 7, borderRadius: 7, backgroundColor: AREAS[area].color }} />
-      <Text style={[F.medium, { color: t.ink, fontSize: 11 }]}>{short ? AREAS[area].short : AREAS[area].name}</Text>
+      <View style={{ width: 7, height: 7, borderRadius: 7, backgroundColor: areas[area].color }} />
+      <Text style={[F.medium, { color: t.ink, fontSize: 11 }]}>{short ? areas[area].short : areas[area].name}</Text>
     </View>
   );
 }
@@ -308,11 +316,12 @@ export function CheckRow({
 }
 
 export function AreaPicker({ value, onChange }: { value: Area; onChange: (a: Area) => void }) {
+  const areas = useAreas();
   return (
     <Segmented
       value={value}
       onChange={(v) => onChange(v as Area)}
-      options={AREA_KEYS.map((a) => ({ value: a, label: AREAS[a].name, dot: AREAS[a].color }))}
+      options={AREA_KEYS.map((a) => ({ value: a, label: areas[a].name, dot: areas[a].color }))}
     />
   );
 }
@@ -345,6 +354,59 @@ export function Segmented({
         );
       })}
     </View>
+  );
+}
+
+/** Foto de perfil, ou a inicial do nome sobre a cor de destaque. */
+export function Avatar({ size = 52 }: { size?: number }) {
+  const t = useTheme();
+  const { profile, avatarUrl } = useData();
+  const [broken, setBroken] = useState<string | null>(null);
+  const box = { width: size, height: size, borderRadius: size };
+  if (avatarUrl && broken !== avatarUrl)
+    return (
+      <Image
+        source={{ uri: avatarUrl }}
+        style={[box, { backgroundColor: t.soft }]}
+        accessibilityLabel="Foto de perfil"
+        onError={() => setBroken(avatarUrl)}
+      />
+    );
+  return (
+    <View style={[box, { backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' }]}>
+      <Text style={[F.semibold, { color: t.onAccent, fontSize: size * 0.38 }]}>{(profile?.name ?? '?').charAt(0).toUpperCase()}</Text>
+    </View>
+  );
+}
+
+/** Botão redondo que alterna entre modo claro e escuro. */
+export function ThemeToggle() {
+  const t = useTheme();
+  const { setThemeMode } = usePrefs();
+  const next = t.dark ? 'light' : 'dark';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t.dark ? 'Mudar para o modo claro' : 'Mudar para o modo escuro'}
+      onPress={() => setThemeMode(next)}
+      hitSlop={6}
+      style={({ pressed }) => [s.toggle, { backgroundColor: t.card, boxShadow: t.shadow, opacity: pressed ? 0.7 : 1 }]}
+    >
+      {t.dark ? (
+        // sol: miolo + raios
+        <View style={{ width: 20, height: 20, alignItems: 'center', justifyContent: 'center' }}>
+          {[0, 45, 90, 135].map((r) => (
+            <View key={r} style={{ position: 'absolute', width: 2, height: 20, borderRadius: 2, backgroundColor: t.ink, transform: [{ rotate: `${r}deg` }] }} />
+          ))}
+          <View style={{ width: 12, height: 12, borderRadius: 12, backgroundColor: t.ink, borderWidth: 2, borderColor: t.card }} />
+        </View>
+      ) : (
+        // lua: círculo cortado por outro da cor do fundo
+        <View style={{ width: 16, height: 16, borderRadius: 16, backgroundColor: t.ink, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', width: 14, height: 14, borderRadius: 14, backgroundColor: t.card, top: -4, right: -4 }} />
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -410,4 +472,5 @@ const s = StyleSheet.create({
   plus: { width: 28, height: 28, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   remove: { width: 26, height: 26, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   error: { padding: 12, borderRadius: 14, marginBottom: 12 },
+  toggle: { width: 40, height: 40, borderRadius: 40, alignItems: 'center', justifyContent: 'center' },
 });

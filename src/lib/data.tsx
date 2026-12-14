@@ -1,10 +1,27 @@
 import { Session } from '@supabase/supabase-js';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Area, DEFAULT_HABITS } from './constants';
+import { Area, BRAND, defaultHabits, LEGACY_BRAND, Profession } from './constants';
 import { addDays, dayKey, todayKey } from './dates';
 import { supabase } from './supabase';
 
-export type Profile = { id: string; name: string; color: string; goal: number; goal_month: string };
+export type Profile = {
+  id: string;
+  name: string;
+  color: string;
+  goal: number;
+  goal_month: string;
+  profession: Profession;
+  avatar_path: string | null;
+};
+/** Campos que o usuário edita no formulário de perfil. */
+export type ProfileInput = Pick<Profile, 'name' | 'color' | 'goal' | 'goal_month' | 'profession'>;
+/** Imagem escolhida no aparelho, pronta para enviar. */
+export type PickedImage = { uri: string; mimeType?: string | null; fileSize?: number | null; file?: Blob | null };
+
+const PROFILE_COLS = 'id,name,color,goal,goal_month,profession,avatar_path';
+const AVATAR_BUCKET = 'avatars';
+const AVATAR_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 export type Habit = { id: string; title: string; area: Area };
 export type HabitLog = { habit_id: string; day: string };
 export type Task = { id: string; title: string; area: Area; day: string; done: boolean };
@@ -25,13 +42,32 @@ type State = {
 
 const EMPTY: State = { profile: null, habits: [], logs: [], tasks: [], jobs: [], reviews: [], ideas: [] };
 
+/** O bucket é privado: a foto só abre por um link assinado, que vale 7 dias. */
+async function signAvatar(path: string | null): Promise<string | null> {
+  if (!path) return null;
+  const { data } = await supabase.storage.from(AVATAR_BUCKET).createSignedUrl(path, 60 * 60 * 24 * 7);
+  return data?.signedUrl ?? null;
+}
+
+function toProfile(row: unknown): Profile {
+  const p = row as Profile;
+  const color = p.color?.toUpperCase() === LEGACY_BRAND ? BRAND : p.color;
+  return { ...p, color, goal: Number(p.goal), profession: p.profession === 'outro' ? 'outro' : 'design' };
+}
+
 type Ctx = State & {
   session: Session | null;
   loading: boolean;
   error: string | null;
+  /** link assinado da foto de perfil, ou null */
+  avatarUrl: string | null;
   reload: () => Promise<void>;
-  createProfile: (p: Omit<Profile, 'id'>) => Promise<void>;
-  updateProfile: (p: Partial<Omit<Profile, 'id'>>) => Promise<void>;
+  createProfile: (p: ProfileInput) => Promise<void>;
+  updateProfile: (p: Partial<ProfileInput>) => Promise<void>;
+  /** Cor padrão + hábitos padrão da profissão de volta (não apaga nada do usuário). */
+  restoreDefaults: () => Promise<void>;
+  uploadAvatar: (img: PickedImage) => Promise<void>;
+  removeAvatar: () => Promise<void>;
   addHabit: (title: string, area: Area) => Promise<void>;
   removeHabit: (id: string) => Promise<void>;
   toggleHabit: (habitId: string, day: string) => Promise<void>;
@@ -66,6 +102,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -89,7 +126,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     try {
       const since = dayKey(addDays(new Date(), -400));
       const [profile, habits, logs, tasks, jobs, reviews, ideas] = await Promise.all([
-        supabase.from('profiles').select('id,name,color,goal,goal_month').maybeSingle(),
+        supabase.from('profiles').select(PROFILE_COLS).maybeSingle(),
         supabase.from('habits').select('id,title,area').order('created_at'),
         supabase.from('habit_logs').select('habit_id,day').gte('day', since),
         supabase.from('tasks').select('id,title,area,day,done').gte('day', since).order('created_at'),
@@ -99,7 +136,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       ]);
       const p = check(profile);
       setState({
-        profile: p ? { ...p, goal: Number(p.goal) } : null,
+        profile: p ? toProfile(p) : null,
         habits: check(habits) as Habit[],
         logs: check(logs) ?? [],
         tasks: check(tasks) as Task[],
@@ -117,6 +154,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     reload();
   }, [reload]);
+
+  // Link assinado da foto: refeito sempre que o caminho da foto muda.
+  const avatarPath = state.profile?.avatar_path ?? null;
+  useEffect(() => {
+    let alive = true;
+    signAvatar(avatarPath).then((u) => alive && setAvatarUrl(u));
+    return () => {
+      alive = false;
+    };
+  }, [avatarPath]);
 
   /** Roda uma alteração; se falhar, mostra o erro e recarrega do servidor. */
   const run = useCallback(
@@ -138,20 +185,58 @@ export function DataProvider({ children }: { children: ReactNode }) {
       session,
       loading,
       error,
+      avatarUrl,
       reload,
 
       createProfile: (p) =>
         run(async () => {
           const uid = session!.user.id;
-          const prof = check(await supabase.from('profiles').insert({ id: uid, ...p }).select().single());
-          const habits = check(await supabase.from('habits').insert(DEFAULT_HABITS).select('id,title,area'));
-          setState((s) => ({ ...s, profile: { ...prof, goal: Number(prof.goal) }, habits: habits as Habit[] }));
+          const prof = check(await supabase.from('profiles').insert({ id: uid, ...p }).select(PROFILE_COLS).single());
+          const habits = check(await supabase.from('habits').insert(defaultHabits(p.profession)).select('id,title,area'));
+          setState((s) => ({ ...s, profile: toProfile(prof), habits: habits as Habit[] }));
         }),
 
       updateProfile: (p) =>
         run(async () => {
-          const prof = check(await supabase.from('profiles').update(p).eq('id', session!.user.id).select().single());
-          setState((s) => ({ ...s, profile: { ...prof, goal: Number(prof.goal) } }));
+          const prof = check(await supabase.from('profiles').update(p).eq('id', session!.user.id).select(PROFILE_COLS).single());
+          setState((s) => ({ ...s, profile: toProfile(prof) }));
+        }),
+
+      restoreDefaults: () =>
+        run(async () => {
+          const uid = session!.user.id;
+          const prof = check(await supabase.from('profiles').update({ color: BRAND }).eq('id', uid).select(PROFILE_COLS).single());
+          const have = new Set(state.habits.map((h) => h.title.trim().toLowerCase()));
+          const missing = defaultHabits(toProfile(prof).profession).filter((h) => !have.has(h.title.toLowerCase()));
+          const added = missing.length ? (check(await supabase.from('habits').insert(missing).select('id,title,area')) as Habit[]) : [];
+          setState((s) => ({ ...s, profile: toProfile(prof), habits: [...s.habits, ...added] }));
+        }),
+
+      uploadAvatar: (img) =>
+        run(async () => {
+          const uid = session!.user.id;
+          const type = (img.mimeType ?? 'image/jpeg').toLowerCase();
+          const ext = AVATAR_TYPES[type];
+          if (!ext) throw new Error('Use uma imagem JPG, PNG ou WebP.');
+          const body: Blob | ArrayBuffer = img.file ? img.file : await fetch(img.uri).then((r) => r.arrayBuffer());
+          const size = 'byteLength' in body ? body.byteLength : body.size;
+          if (size > AVATAR_MAX_BYTES) throw new Error('A foto precisa ter no máximo 2 MB.');
+          // nome novo a cada envio: evita a foto antiga presa no cache
+          const path = `${uid}/${Date.now()}.${ext}`;
+          check(await supabase.storage.from(AVATAR_BUCKET).upload(path, body, { contentType: type, upsert: false }));
+          const old = state.profile?.avatar_path;
+          const prof = check(await supabase.from('profiles').update({ avatar_path: path }).eq('id', uid).select(PROFILE_COLS).single());
+          if (old && old !== path) await supabase.storage.from(AVATAR_BUCKET).remove([old]);
+          setState((s) => ({ ...s, profile: toProfile(prof) }));
+        }),
+
+      removeAvatar: () =>
+        run(async () => {
+          const old = state.profile?.avatar_path;
+          if (!old) return;
+          const prof = check(await supabase.from('profiles').update({ avatar_path: null }).eq('id', session!.user.id).select(PROFILE_COLS).single());
+          await supabase.storage.from(AVATAR_BUCKET).remove([old]);
+          setState((s) => ({ ...s, profile: toProfile(prof) }));
         }),
 
       addHabit: (title, area) =>
@@ -235,12 +320,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
       deleteAccount: () =>
         run(async () => {
+          // Arquivos do Storage não somem em cascata com o usuário: apaga a foto antes.
+          const uid = session!.user.id;
+          const { data: files } = await supabase.storage.from(AVATAR_BUCKET).list(uid);
+          if (files?.length) await supabase.storage.from(AVATAR_BUCKET).remove(files.map((f) => `${uid}/${f.name}`));
           check(await supabase.rpc('delete_my_account'));
           await supabase.auth.signOut();
           setState(EMPTY);
         }),
     }),
-    [state, session, loading, error, reload, run],
+    [state, session, loading, error, avatarUrl, reload, run],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

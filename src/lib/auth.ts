@@ -5,14 +5,19 @@ import { supabase } from './supabase';
 
 WebBrowser.maybeCompleteAuthSession();
 
+// Para ativar outro provedor (ex.: 'apple'), configure-o no Supabase e acrescente aqui e um botão no login.
+export type LoginProvider = 'google';
+
+const NAMES: Record<LoginProvider, string> = { google: 'O Google' };
+
 /**
- * Login com Google via Supabase (fluxo PKCE).
+ * Login via Supabase (OAuth) (fluxo PKCE).
  * No celular abre o navegador do sistema e volta para o app pelo esquema `metadesign://`.
  */
-export async function signInWithGoogle(): Promise<void> {
+export async function signIn(provider: LoginProvider): Promise<void> {
   if (Platform.OS === 'web') {
     const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
+      provider,
       options: { redirectTo: window.location.origin },
     });
     if (error) throw error;
@@ -21,7 +26,7 @@ export async function signInWithGoogle(): Promise<void> {
 
   const redirectTo = makeRedirectUri({ scheme: 'metadesign', path: 'auth/callback' });
   const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
+    provider,
     options: { redirectTo, skipBrowserRedirect: true },
   });
   if (error) throw error;
@@ -33,7 +38,7 @@ export async function signInWithGoogle(): Promise<void> {
   const code = url.searchParams.get('code');
   const errDesc = url.searchParams.get('error_description');
   if (errDesc) throw new Error(errDesc);
-  if (!code) throw new Error('O Google não devolveu o código de login.');
+  if (!code) throw new Error(`${NAMES[provider]} não devolveu o código de login.`);
 
   const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
   if (exErr) throw exErr;

@@ -1,27 +1,129 @@
 export type Area = 'ig' | 'tt' | 'cli' | 'port';
 
-export const AREAS: Record<Area, { name: string; short: string; color: string }> = {
-  ig: { name: 'Instagram', short: 'IG', color: '#D6336C' },
-  tt: { name: 'TikTok', short: 'TT', color: '#2F9E9E' },
-  cli: { name: 'Clientes', short: 'CL', color: '#E0A100' },
-  port: { name: 'Portfólio/estudo', short: 'PF', color: '#6C5CE7' },
+/**
+ * O app é pensado para designers, mas qualquer profissional pode usar a meta financeira.
+ * As quatro áreas são as mesmas no banco; só o nome muda conforme a profissão.
+ */
+export type Profession = 'design' | 'outro';
+
+export const PROFESSIONS: { value: Profession; label: string }[] = [
+  { value: 'design', label: 'Design' },
+  { value: 'outro', label: 'Outra área' },
+];
+
+export type AreaInfo = { name: string; short: string; color: string };
+
+const AREA_COLORS: Record<Area, string> = { ig: '#D6336C', tt: '#2F9E9E', cli: '#E0A100', port: '#6C5CE7' };
+
+const AREA_NAMES: Record<Profession, Record<Area, { name: string; short: string }>> = {
+  design: {
+    ig: { name: 'Instagram', short: 'IG' },
+    tt: { name: 'TikTok', short: 'TT' },
+    cli: { name: 'Clientes', short: 'CL' },
+    port: { name: 'Portfólio/estudo', short: 'PF' },
+  },
+  outro: {
+    ig: { name: 'Divulgação', short: 'DV' },
+    tt: { name: 'Entregas', short: 'EN' },
+    cli: { name: 'Clientes', short: 'CL' },
+    port: { name: 'Estudo', short: 'ES' },
+  },
 };
 
-export const AREA_KEYS = Object.keys(AREAS) as Area[];
+export const AREA_KEYS: Area[] = ['ig', 'tt', 'cli', 'port'];
 
-/** Verde-limão da marca: destaque padrão do app. */
-export const BRAND = '#CDF24B';
+export function areasFor(p: Profession = 'design'): Record<Area, AreaInfo> {
+  const names = AREA_NAMES[p] ?? AREA_NAMES.design;
+  return Object.fromEntries(AREA_KEYS.map((a) => [a, { ...names[a], color: AREA_COLORS[a] }])) as Record<Area, AreaInfo>;
+}
+
+/** Verde-limão da marca (o mesmo do ponto da logo): destaque padrão do app. */
+export const BRAND = '#D8FE07';
+/** Verde anterior. Perfis que ainda o têm salvo passam a usar o novo. */
+export const LEGACY_BRAND = '#CDF24B';
+/** Versão clara do verde, para formas de fundo. */
+export const BRAND_SOFT = '#EAFE7A';
 
 export const APP_COLORS = [BRAND, '#FF4D2E', '#D6336C', '#7048E8', '#1C7ED6', '#0CA678', '#E8590C', '#212529'];
 
-export const DEFAULT_HABITS: { title: string; area: Area }[] = [
-  { title: 'Postar ou programar conteúdo', area: 'ig' },
-  { title: 'Gravar ou editar 1 vídeo pro TikTok', area: 'tt' },
-  { title: '30 min de estudo de design', area: 'port' },
-  { title: 'Responder clientes e prospectar 1 contato', area: 'cli' },
-];
+const DEFAULT_HABITS: Record<Profession, { title: string; area: Area }[]> = {
+  design: [
+    { title: 'Postar ou programar conteúdo', area: 'ig' },
+    { title: 'Gravar ou editar 1 vídeo pro TikTok', area: 'tt' },
+    { title: '30 min de estudo de design', area: 'port' },
+    { title: 'Responder clientes e prospectar 1 contato', area: 'cli' },
+  ],
+  outro: [
+    { title: 'Divulgar meu trabalho (post, story ou indicação)', area: 'ig' },
+    { title: 'Avançar 1 entrega em andamento', area: 'tt' },
+    { title: '30 min de estudo da minha área', area: 'port' },
+    { title: 'Responder clientes e prospectar 1 contato', area: 'cli' },
+  ],
+};
 
-export const IDEAS: Record<string, { area: Area; format: string; list: string[] }> = {
+export function defaultHabits(p: Profession = 'design') {
+  return DEFAULT_HABITS[p] ?? DEFAULT_HABITS.design;
+}
+
+/** Textos de exemplo que mudam com a profissão. */
+export const COPY: Record<Profession, { service: string; task: string; ideasSubtitle: string }> = {
+  design: { service: 'Ex: capa de single', task: 'Ex: gravar reels do poster', ideasSubtitle: 'Ideias de conteúdo para o Instagram e o TikTok.' },
+  outro: { service: 'Ex: consultoria, aula, projeto', task: 'Ex: enviar orçamento', ideasSubtitle: 'Ideias para divulgar seu trabalho e achar clientes.' },
+};
+
+export type IdeaBank = Record<string, { area: Area; format: string; list: string[] }>;
+
+export function ideasFor(p: Profession = 'design'): IdeaBank {
+  return p === 'outro' ? IDEAS_GENERAL : IDEAS;
+}
+
+const IDEAS_GENERAL: IdeaBank = {
+  'Bastidores': {
+    area: 'ig',
+    format: 'Stories ou vídeo curto 9:16',
+    list: [
+      'Mostre um dia normal de trabalho em 5 cenas',
+      'Antes e depois de uma entrega recente (com permissão do cliente)',
+      'As ferramentas que você usa todo dia e por quê',
+      'Como você organiza a semana para dar conta de tudo',
+      'Um erro que você cometeu no começo e o que aprendeu',
+    ],
+  },
+  'Autoridade': {
+    area: 'ig',
+    format: 'Carrossel 4:5 ou post único',
+    list: [
+      '3 dúvidas que todo cliente faz, respondidas',
+      'Um mito da sua área que você quer derrubar',
+      'Checklist gratuito de algo que você domina',
+      'Passo a passo de como você resolve um problema comum',
+      'O que diferencia um trabalho bom de um mediano na sua área',
+    ],
+  },
+  'Prova social': {
+    area: 'ig',
+    format: 'Post com depoimento ou estudo de caso',
+    list: [
+      'Print (autorizado) de um elogio de cliente com o contexto do projeto',
+      'Estudo de caso: problema, solução e resultado em 4 telas',
+      'Números do seu trabalho no último mês',
+      'Peça para um cliente gravar 15 segundos falando do resultado',
+    ],
+  },
+  'Prospecção': {
+    area: 'cli',
+    format: 'Ação direta, sem post',
+    list: [
+      'Mande mensagem para 3 ex-clientes perguntando como estão',
+      'Peça uma indicação para o último cliente satisfeito',
+      'Monte uma oferta pacote com preço fechado',
+      'Liste 10 empresas que você gostaria de atender e contate 1 hoje',
+      'Atualize seu portfólio ou apresentação com o trabalho mais recente',
+    ],
+  },
+};
+
+const IDEAS: IdeaBank = {
   'IG · Identidade visual': {
     area: 'ig',
     format: 'Carrossel 4:5 com 6 a 8 telas',
